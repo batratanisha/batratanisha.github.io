@@ -23,7 +23,7 @@
   const rx = $('.rx');
   if (rx && !reduce) {
     const pin = $('.rx-pin', rx), rail = $('.rx-rail', rx), track = $('.rx-track', rx), bar = $('.rx-bar', rx);
-    // the reel moves a little faster than you scroll, so a dozen pieces don't take forever
+    // the reel moves a little faster than you scroll, so the pieces don't take forever
     const SPEED = 1.6;
     let dist = 0, run = 0, top = 0, x = 0, lastX = 0, lean = 0, leanRaf = 0;
     rx.classList.add('is-pinned');
@@ -65,12 +65,13 @@
   /* ---------- 2 · systems: the screen follows the step you're reading ---------- */
   const sys = $('.sys');
   if (sys && hasIO) {
-    const steps = $$('.sys-step', sys), shots = $$('.sys-shot', sys);
+    const steps = $$('.sys-step', sys), shots = $$('.sys-shot', sys), url = $('.sys-url', sys);
     let now = 0;
     const show = i => {
-      if (i === now) return;
+      if (i === now || !shots[i]) return;
       shots.forEach((s, k) => { s.classList.toggle('was', k === now); s.classList.toggle('is-on', k === i); });
       steps.forEach((s, k) => s.classList.toggle('is-on', k === i));
+      if (url && shots[i].dataset.url) url.textContent = shots[i].dataset.url;
       now = i;
     };
     const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) show(+e.target.dataset.i); }), { rootMargin: '-45% 0px -45% 0px' });

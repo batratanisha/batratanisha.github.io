@@ -206,3 +206,6 @@
   .ab { transform: rotate(var(--r, 0deg)); }
   .lb[open] figure { animation: none; }
 }
+
+/* the rebrand line under the reel's heading */
+.rx-lede { color: rgba(255, 252, 246, .72); max-width: 52ch; }

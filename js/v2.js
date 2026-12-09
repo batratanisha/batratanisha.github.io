@@ -199,7 +199,7 @@
     function next() { timer = 0; left = 0; go(cur + 1); }
 
     if (reduce) {
-      // one still moment, no cycling: Tanisha at the Trocadéro
+      // one still moment, no cycling: Tanisha at EDHEC
       const pick = scenes.find(s => s.hasAttribute('data-still')) || scenes[0];
       scenes.forEach(s => {
         s.classList.toggle('is-on', s === pick);

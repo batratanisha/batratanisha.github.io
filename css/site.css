@@ -1098,3 +1098,11 @@ html:not(.js) .xp-tl { display: none; }
 .nl-page { padding-top: clamp(56px, 7vw, 104px); min-height: 80svh; }
 .nl-h { font-size: clamp(42px, 6vw, 84px); max-width: 16ch; }
 .nl-more { margin-top: 28px; }
+
+/* timeline loop: a small play/pause control beside the timecode */
+.xp-tip-r { display: inline-flex; align-items: center; gap: 14px; }
+.xp-play { display: inline-flex; align-items: center; gap: 7px; padding: 5px 11px 5px 9px; border-radius: 99px; border: 1px solid rgba(246, 241, 232, .28); background: transparent; color: rgba(246, 241, 232, .85); font: inherit; font-size: 12px; cursor: pointer; transition: background .2s, border-color .2s; }
+.xp-play:hover { background: rgba(246, 241, 232, .08); border-color: rgba(246, 241, 232, .5); }
+.xp-play i { width: 9px; height: 10px; border-left: 3px solid currentColor; border-right: 3px solid currentColor; }
+.xp-play[aria-pressed="true"] i { border: 0; border-left: 9px solid currentColor; border-top: 5px solid transparent; border-bottom: 5px solid transparent; width: 0; height: 0; }
+@media (prefers-reduced-motion: reduce) { .xp-play { display: none; } }

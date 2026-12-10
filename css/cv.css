@@ -157,16 +157,16 @@
 @media (hover: hover) and (pointer: fine) { .tb-ch-art:hover .tb-cov { transform: rotate(0deg) scale(1.015); } }
 .tb-by { position: absolute; z-index: 4; right: 5.5cqw; bottom: 4.5cqw; font: 700 3.3cqw/1 var(--sans); letter-spacing: .03em; }
 
-/* 01 giving back: a red and navy duotone photo, like a feature cover */
-.tb-cov--give { background: var(--card); }
+/* 01 the place I love: a red and pink duotone photo, like a feature cover */
+.tb-cov--love { background: var(--card); }
 .tb-cov-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 42%; filter: grayscale(1) contrast(1.1) brightness(1.08); }
-.tb-cov--give::before { content: ""; position: absolute; inset: 0; z-index: 1; background: linear-gradient(180deg, #E0352B, #E8508A); mix-blend-mode: multiply; }
-.tb-give-t { position: absolute; z-index: 3; left: 0; right: 0; top: 4cqw; text-align: center; line-height: .85; }
-.tb-give-t::before { content: ""; position: absolute; inset: -4cqw 0 -12cqw; z-index: -1; background: linear-gradient(180deg, rgba(23, 53, 122, .85), transparent); }
-.tb-give-t b { display: block; font: 900 21cqw/.85 var(--sans); font-stretch: 100%; letter-spacing: -.02em; color: var(--pink); text-shadow: .03em .03em 0 var(--deep); }
-.tb-give-t span { display: block; margin-top: -3cqw; font-family: var(--script); font-size: 19cqw; line-height: 1; color: var(--cream); }
-.tb-give-box { position: absolute; z-index: 3; left: 6cqw; right: 16cqw; bottom: 12cqw; padding: 2.6cqw 3.4cqw; background: var(--card); color: var(--navy); font: 700 3.9cqw/1.3 var(--sans); box-shadow: 1.4cqw 1.4cqw 0 var(--deep); }
-.tb-cov--give .tb-by { color: var(--cream); }
+.tb-cov--love::before { content: ""; position: absolute; inset: 0; z-index: 1; background: linear-gradient(180deg, #E0352B, #E8508A); mix-blend-mode: multiply; }
+.tb-love-t { position: absolute; z-index: 3; left: 0; right: 0; top: 4cqw; text-align: center; line-height: .85; }
+.tb-love-t::before { content: ""; position: absolute; inset: -4cqw 0 -12cqw; z-index: -1; background: linear-gradient(180deg, rgba(23, 53, 122, .85), transparent); }
+.tb-love-t b { display: block; font: 900 15cqw/.85 var(--sans); font-stretch: 100%; letter-spacing: -.02em; color: var(--pink); text-shadow: .03em .03em 0 var(--deep); }
+.tb-love-t span { display: block; margin-top: -3cqw; font-family: var(--script); font-size: 19cqw; line-height: 1; color: var(--cream); }
+.tb-love-box { position: absolute; z-index: 3; left: 6cqw; right: auto; bottom: 12cqw; padding: 2.6cqw 3.4cqw; background: var(--card); color: var(--navy); font: 700 3.9cqw/1.3 var(--sans); box-shadow: 1.4cqw 1.4cqw 0 var(--deep); }
+.tb-cov--love .tb-by { color: var(--cream); }
 
 /* 02 first class: cream, a red panel and a script word */
 .tb-cov--class { background: #F1ECE2; }
@@ -311,6 +311,9 @@
 
 /* ============ LET'S TALK: a letter ============ */
 .tb-talk { padding: clamp(80px, 10vw, 140px) var(--gutter); background: radial-gradient(rgba(255, 214, 226, .38) 1.2px, transparent 1.7px) 0 0 / 11px 11px, var(--red); }
+.tb-talk-grid { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1fr); gap: clamp(36px, 5vw, 76px); align-items: center; max-width: 1180px; margin: 0 auto; }
+.tb-talk-cov { width: min(100%, 470px); justify-self: end; }
+.tb-talk .tb-cov { --r: -3deg; border: 8px solid var(--card); box-shadow: 12px 12px 0 var(--deep); }
 .tb-letter { max-width: 780px; margin: 0 auto; overflow: hidden; border-radius: 10px; background: var(--card); color: var(--navy); box-shadow: 12px 12px 0 var(--deep); }
 .tb-letter-bar { padding: 15px 24px; background: #E6EDFB; font-size: 16px; }
 .tb-letter-bar b { font-weight: 800; }
@@ -360,6 +363,8 @@
   .tb-pin--r { margin-left: 0; }
 }
 @media (max-width: 900px) {
+  .tb-talk-grid { grid-template-columns: minmax(0, 1fr); }
+  .tb-talk-cov { width: min(82%, 400px); justify-self: center; }
   .tb-cover { min-height: 0; }
   .tb-cover-grid { grid-template-columns: minmax(0, 1fr); }
   .tb-cover-copy { padding: 30px 0 6px; }

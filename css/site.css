@@ -561,7 +561,7 @@ button { font: inherit; color: inherit; }
 .model-big .node { padding: 12px 22px; font-size: clamp(15px, 1.7vw, 21px); }
 
 /* reels, on the short video case */
-.reels { display: grid; grid-template-columns: repeat(2, minmax(0, 300px)); gap: clamp(16px, 3vw, 32px); align-items: start; }
+.cs-reels .reels { display: grid; grid-template-columns: repeat(2, minmax(0, 300px)); gap: clamp(16px, 3vw, 32px); align-items: start; }
 .reel-frame { position: relative; aspect-ratio: 9 / 16; border-radius: var(--radius); overflow: hidden; background: var(--room); cursor: pointer; box-shadow: 0 24px 60px rgba(27, 24, 21, .16); }
 .reel-frame video { width: 100%; height: 100%; object-fit: cover; }
 .reel h3 { margin-top: 16px; font-family: var(--serif); font-weight: 400; font-size: 22px; line-height: 1.2; }
@@ -696,7 +696,7 @@ button { font: inherit; color: inherit; }
   .art-shot { display: none; }
   .sec-head--row { grid-template-columns: minmax(0, 1fr); }
   .c-pol figcaption { font-size: 16px; }
-  .reels { grid-template-columns: minmax(0, 1fr); }
+  .cs-reels .reels { grid-template-columns: minmax(0, 1fr); }
   .edit-grid { grid-template-columns: minmax(0, 1fr); }
   .reel { max-width: 340px; }
   .tools > div, .contact-list li, .job, .cs-facts li { grid-template-columns: minmax(0, 1fr); gap: 4px; }
@@ -1106,3 +1106,44 @@ html:not(.js) .xp-tl { display: none; }
 .xp-play i { width: 9px; height: 10px; border-left: 3px solid currentColor; border-right: 3px solid currentColor; }
 .xp-play[aria-pressed="true"] i { border: 0; border-left: 9px solid currentColor; border-top: 5px solid transparent; border-bottom: 5px solid transparent; width: 0; height: 0; }
 @media (prefers-reduced-motion: reduce) { .xp-play { display: none; } }
+
+/* =====================================================================================================
+   PLAY BUTTONS AND QUIET ARRIVALS · December 2026 · for phones that won't play anything by themselves: Android with
+   "Remove animations" on (some battery savers switch it on), a battery or data saver that refuses autoplay, and in-app
+   browsers (WhatsApp, LinkedIn, Instagram). Every page uses these (site.js), so they live here, not in story.css;
+   the homepage's own placements are at the end of story.css.
+   ===================================================================================================== */
+/* a video that can't play by itself gets a big, squarish Play button over it; a tap plays it (js: playable in site.js) */
+.vhost { position: relative; display: block; }
+.vplay { position: absolute; z-index: 6; left: 50%; top: 50%; translate: -50% -50%; display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-width: 44px; min-height: 52px; padding: 0 20px 0 18px; border: 0; border-radius: 12px; background: rgba(255, 252, 246, .95); color: var(--ink); font: 700 13px/1 var(--sans); letter-spacing: .2em; text-transform: uppercase; white-space: nowrap; cursor: pointer; box-shadow: 0 16px 36px -14px rgba(0, 0, 0, .6); transition: background .2s, scale .15s var(--ease); }
+.vplay:hover { background: #fff; }
+.vplay:active { scale: .96; }
+.vplay:focus-visible { outline: 3px solid var(--gold, #FFC44D); outline-offset: 3px; border-radius: 12px; }
+.vplay[hidden] { display: none; }
+.vplay i { flex: none; width: 0; height: 0; border-left: 12px solid currentColor; border-block: 7px solid transparent; }
+/* while it plays (or once you've paused the story): a small button in the corner */
+.vplay--corner { left: 12px; top: auto; bottom: 12px; translate: none; min-height: 44px; padding: 0 14px 0 12px; gap: 8px; background: rgba(21, 17, 15, .66); color: #FFFCF6; font-size: 11.5px; box-shadow: none; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+.vplay--corner:hover { background: rgba(21, 17, 15, .82); }
+.vplay--corner i { border-left-width: 10px; border-block-width: 6px; }
+.vplay.is-pause i { width: 10px; height: 12px; border: 0; border-inline: 3.5px solid currentColor; }
+/* the reels: Play stands in for "Tap for sound" until the reel is playing, so there is only ever one button to start it */
+.is-stopped > .sound { display: none; }
+.sound { min-height: 44px; }
+
+/* with less motion asked for, things still arrive as you reach them, but they only fade in, quickly: no movement, scale or blur */
+.reveal-soft { opacity: 0; }
+.reveal-soft.in { opacity: 1; animation: soft-in .3s ease-out !important; }
+@keyframes soft-in { from { opacity: 0; } }
+@media print { .reveal-soft { opacity: 1 !important; animation: none !important; } }
+
+/* ---------- layout fixes from the laptop and Android audit ---------- */
+/* the timeline's moment labels overlap below 1100 px, so they show only as diamonds, and clips use the compact type */
+@media (max-width: 1100px) {
+  .xp-mark span { display: none; }
+  .xp-clip { padding: 0 7px; font-size: 11px; }
+}
+/* finger-sized targets: at least 44 px tall without moving anything */
+.btn--small, .copy, .tabs button { min-height: 44px; }
+/* text links keep their look; an invisible 44 px band around each one takes the tap */
+.link, .foot a, .back, .cs-facts a, .hand-link { position: relative; }
+.link::after, .foot a::after, .back::after, .cs-facts a::after, .hand-link::after { content: ""; position: absolute; left: -4px; right: -4px; top: 50%; height: 44px; translate: 0 -50%; }

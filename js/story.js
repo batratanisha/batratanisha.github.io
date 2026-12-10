@@ -74,7 +74,7 @@
       if (url && shots[i].dataset.url) url.textContent = shots[i].dataset.url;
       now = i;
     };
-    const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) show(+e.target.dataset.i); }), { rootMargin: '-45% 0px -45% 0px' });
+    const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) show(+e.target.dataset.i); }), { rootMargin: matchMedia('(max-width: 900px)').matches ? '-62% 0px -30% 0px' : '-45% 0px -45% 0px' });
     steps.forEach(s => { io.observe(s); s.addEventListener('click', () => show(+s.dataset.i)); });
   }
 
@@ -82,7 +82,9 @@
   const said = $('.said');
   if (said) {
     const clip = $('.said-clip video', said);
-    if (clip && hasIO && !reduce) {
+    // plays muted while you can see it; when it can't play by itself it waits under a Play button (see playable in site.js)
+    if (clip && window.tbPlayable) window.tbPlayable(clip, { name: 'the lake clip' });
+    else if (clip && hasIO && !reduce) {
       new IntersectionObserver(([e]) => {
         if (e.isIntersecting) { if (clip.preload === 'none') clip.preload = 'auto'; clip.play().catch(() => {}); }
         else clip.pause();

@@ -88,7 +88,8 @@
   speak(!playing);
   ['pointerdown', 'keydown'].forEach(t => grid.addEventListener(t, () => speak(true)));
   clips.forEach(c => c.el.addEventListener('click', () => speak(true)));
-  const label = () => { if (btn) { btn.setAttribute('aria-pressed', String(!playing)); btn.querySelector('span').textContent = playing ? 'Pause' : 'Play'; } };
+  // paused, nothing in the timeline moves by itself (the live clip's glow holds too: css .xp-tl.is-held)
+  const label = () => { tl.classList.toggle('is-held', !playing); if (btn) { btn.setAttribute('aria-pressed', String(!playing)); btn.querySelector('span').textContent = playing ? 'Pause' : 'Play'; } };
   const tick = t => {
     raf = 0;
     if (!playing || !visible) return;

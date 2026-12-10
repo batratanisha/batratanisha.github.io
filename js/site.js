@@ -16,24 +16,64 @@
     new IntersectionObserver(([e]) => nav.classList.toggle('is-light', !e.isIntersecting), { rootMargin: '-70px 0px 0px 0px' }).observe(hello);
   }
 
-  /* ---------- videos play only while you can see them ---------- */
-  const watch = (video, onShow) => {
-    if (!hasIO) return;
-    new IntersectionObserver(([e]) => {
-      if (e.isIntersecting) { if (onShow) onShow(); video.play().catch(() => {}); }
-      else video.pause();
+  /* ---------- videos play only while you can see them, and never leave you stuck ----------
+     A video plays by itself (muted) while it is on screen. When it can't, because less motion is asked for or the browser
+     refuses autoplay (battery or data saver, in-app browsers such as WhatsApp, LinkedIn or Instagram), a Play button sits
+     over it and a tap plays it. While it plays, a small Pause button holds it. v2.js and story.js use this too. */
+  const playable = (video, { host = null, name = 'the film', onTap = null } = {}) => {
+    if (!host) {
+      host = document.createElement('div');
+      host.className = 'vhost';
+      video.before(host); host.appendChild(video);
+    }
+    const btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'vplay';
+    btn.innerHTML = '<i aria-hidden="true"></i><span></span>';
+    host.appendChild(btn);
+    // held: waiting for a tap (less motion asked for, autoplay refused, paused by the visitor, or played to the end)
+    let held = reduce || !hasIO;
+    const render = () => {
+      const stopped = video.paused && held;
+      host.classList.toggle('is-stopped', stopped);
+      btn.hidden = video.paused && !stopped; // about to play by itself: nothing to press
+      btn.classList.toggle('vplay--corner', !stopped);
+      btn.classList.toggle('is-pause', !stopped);
+      $('span', btn).textContent = stopped ? 'Play' : 'Pause';
+      btn.setAttribute('aria-label', `${stopped ? 'Play' : 'Pause'} ${name}`);
+    };
+    const start = () => {
+      if (video.preload === 'none') video.preload = 'auto';
+      const p = video.play();
+      // refused (or broken): show the Play button. An AbortError only means a pause came first.
+      if (p && p.catch) p.catch(err => { if (!err || err.name !== 'AbortError') { held = true; render(); } });
+    };
+    const play = () => { held = false; if (onTap) onTap(); start(); render(); };
+    btn.addEventListener('click', e => {
+      e.stopPropagation();
+      if (video.paused) play(); else { held = true; video.pause(); }
+    });
+    video.addEventListener('ended', () => { held = true; render(); });
+    ['play', 'pause'].forEach(t => video.addEventListener(t, render));
+    if (hasIO) new IntersectionObserver(([e]) => {
+      if (e.isIntersecting) { if (!held) start(); }
+      else if (!video.paused) { if (reduce) held = true; video.pause(); }
     }, { threshold: .35 }).observe(video);
+    render();
+    return { play, pause: () => { held = true; video.pause(); }, get stopped() { return video.paused && held; } };
   };
+  window.tbPlayable = playable;
+
   // the hello reel (the Trocadéro, graduation day, a few snapshots): loops, and pauses when it's off screen.
-  // Anyone who prefers less motion sees one still frame (the peace sign).
+  // Anyone who prefers less motion sees one still frame (the peace sign), with the reel a tap away.
   const helloVideo = $('#hello-video');
   if (helloVideo) {
     if (reduce) {
       helloVideo.removeAttribute('autoplay'); helloVideo.pause();
       if (helloVideo.dataset.end) helloVideo.poster = helloVideo.dataset.end;
-      helloVideo.removeAttribute('src'); helloVideo.load();
-    } else {
-      watch(helloVideo);
+      helloVideo.preload = 'none';
+    }
+    playable(helloVideo, { host: helloVideo.parentElement, name: 'the film' });
+    if (!reduce) {
       // the handwritten caption follows the reel: the Trocadéro, graduation day, a few snapshots
       const cap = $('.postcard .cap-t');
       const chapters = cap && helloVideo.dataset.chapters ? JSON.parse(helloVideo.dataset.chapters) : null;
@@ -49,20 +89,17 @@
       }
     }
   }
-  // the graduation film in the scrapbook: plays muted while you can see it.
-  // Anyone who prefers less motion gets the still and the player's own controls.
+  // the graduation film in the scrapbook: plays muted while you can see it; a tap plays or pauses it.
+  // Anyone who prefers less motion gets the still, with the film a tap away.
   const gradVideo = $('#grad-video');
   if (gradVideo) {
-    if (reduce || !hasIO) gradVideo.controls = true;
-    else {
-      watch(gradVideo, () => { if (gradVideo.preload === 'none') gradVideo.preload = 'auto'; });
-      gradVideo.addEventListener('click', () => { if (gradVideo.paused) gradVideo.play().catch(() => {}); else gradVideo.pause(); });
-    }
+    const film = playable(gradVideo, { host: gradVideo.parentElement, name: 'the film' });
+    gradVideo.addEventListener('click', () => { if (gradVideo.paused) film.play(); else film.pause(); });
   }
 
-  /* ---------- motion: a few calm moments, all skipped for anyone who prefers less ---------- */
-  if (!reduce && hasIO) {
-    // things arrive as you reach them; siblings follow one another
+  /* ---------- things arrive as you reach them; siblings follow one another ----------
+     With less motion asked for they only fade in, quickly: no movement, no scale, no blur (css: .reveal-soft). */
+  if (hasIO) {
     const picks = '.sec-head, .rooms > .room, .letter, .xp-edit, .xp-cv, .web-head, .browser, .web-points > li, .bento > .card, .collage, .about-text > :not(.ways), .ways > li, .writing-grid > *, .faq details, .contact-title, .contact .mail, .cs-head, .cs-hero, .metrics > li, .chapter, .edit, .reel, .cs-cta, .cs-next, .scrap-head, .sp';
     const items = $$(picks).filter(el => !el.closest('.hello, .hero'));
     const seen = new IntersectionObserver(entries => entries.forEach(e => {
@@ -71,13 +108,20 @@
       e.target.classList.add('in');
     }), { rootMargin: '0px 0px -8% 0px', threshold: .08 });
     items.forEach(el => {
-      const sibs = [...el.parentElement.children].filter(c => items.includes(c));
-      const i = sibs.indexOf(el);
-      if (i > 0) el.style.setProperty('--d', `${Math.min(i * .08, .4)}s`);
-      el.classList.add('reveal');
+      if (reduce) el.classList.add('reveal-soft');
+      else {
+        const sibs = [...el.parentElement.children].filter(c => items.includes(c));
+        const i = sibs.indexOf(el);
+        // only side-by-side siblings take turns; sections stacked one above the other arrive at once
+        if (i > 0 && !el.matches('.chapter, .cs-cta, .cs-next')) el.style.setProperty('--d', `${Math.min(i * .08, .4)}s`);
+        el.classList.add('reveal');
+      }
       seen.observe(el);
     });
+  }
 
+  /* ---------- motion: a few calm moments, all skipped for anyone who prefers less ---------- */
+  if (!reduce && hasIO) {
     // numbers count up the first time you see them
     const counters = $$('[data-count], .metrics b');
     const countIO = new IntersectionObserver(entries => entries.forEach(e => {
@@ -161,7 +205,8 @@
     }
   }
 
-  /* ---------- reels: play muted in view, tap for sound ---------- */
+  /* ---------- reels: play muted in view, tap for sound ----------
+     A reel that can't play by itself shows Play in place of "Tap for sound" (one button, never two), and plays with sound. */
   const frames = $$('.reel-frame');
   const setLabel = (frame, on) => {
     const b = $('.sound', frame);
@@ -169,11 +214,17 @@
     b.textContent = on ? 'Sound on' : 'Tap for sound';
     b.setAttribute('aria-pressed', String(on));
   };
+  const soundOn = (frame, video) => {
+    frames.forEach(f => { const v = $('video', f); if (v && v !== video) { v.muted = true; setLabel(f, false); } });
+    video.muted = false;
+    setLabel(frame, true);
+  };
   frames.forEach(frame => {
     const video = $('video', frame);
     if (!video) return;
-    if (!reduce) watch(video, () => { if (video.preload === 'none') video.preload = 'auto'; });
+    const reel = playable(video, { host: frame, name: 'the reel', onTap: () => soundOn(frame, video) });
     frame.addEventListener('click', () => {
+      if (reel.stopped) { reel.play(); return; }
       const turnOn = video.muted;
       frames.forEach(f => { const v = $('video', f); if (v && v !== video) { v.muted = true; setLabel(f, false); } });
       video.muted = !turnOn;

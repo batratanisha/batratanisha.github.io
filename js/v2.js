@@ -29,7 +29,25 @@
       if (isVid(el) && el.preload === 'none') el.preload = 'auto';
     };
     let cur = 0, visible = true, busy = false, timer = 0, left = 0, started = 0, primed = false, stall = 0, lastT = -1;
+    // held: the visitor paused the stage. blocked: the browser refused to play the clip that's showing, so it waits for a tap.
+    let held = false, blocked = false;
     const rate = v => { if (v.dataset.rate) { v.defaultPlaybackRate = +v.dataset.rate; v.playbackRate = +v.dataset.rate; } };
+    const words = el => { const d = document.createElement('div'); d.innerHTML = el.dataset.cap || ''; return d.textContent.trim(); };
+
+    // one control for the stage: a small Pause (or Play) in the corner while the story runs,
+    // or a big "Play the film" over a clip that can't play by itself (css: .vplay in site.css, .stage-ctl in story.css)
+    const ctl = document.createElement('button');
+    ctl.type = 'button'; ctl.className = 'vplay stage-ctl';
+    ctl.innerHTML = '<i aria-hidden="true"></i><span></span>';
+    ctl.hidden = true;
+    stage.appendChild(ctl);
+    const look = (big, pause, film = scenes[cur]) => {
+      ctl.hidden = false;
+      ctl.classList.toggle('vplay--corner', !big);
+      ctl.classList.toggle('is-pause', !big && pause);
+      $('span', ctl).textContent = big ? 'Play the film' : pause ? 'Pause' : 'Play';
+      ctl.setAttribute('aria-label', big ? `Play the film${film && words(film) ? ` of ${words(film)}` : ''}` : pause ? `Pause the ${reduce ? 'film' : 'slideshow'}` : 'Play the slideshow');
+    };
 
     scenes.forEach(el => {
       const [fx, fy] = (el.dataset.focus || '50% 50%').split(' ');
@@ -98,9 +116,20 @@
     };
 
     // a timer for the photos that waits while the stage is off screen
-    const arm = ms => { clearTimeout(timer); timer = 0; left = ms; started = performance.now(); if (visible && !document.hidden) timer = setTimeout(next, ms); };
+    const arm = ms => { clearTimeout(timer); timer = 0; left = ms; started = performance.now(); if (visible && !document.hidden && !held) timer = setTimeout(next, ms); };
     const hold = () => { if (timer) { clearTimeout(timer); timer = 0; left = Math.max(0, left - (performance.now() - started)); } };
     const resume = () => { if (!timer && left > 0 && !isVid(scenes[cur])) { started = performance.now(); timer = setTimeout(next, left); } };
+
+    // play the clip that's showing; if the browser refuses, stay on it with "Play the film" rather than skip past it
+    const playScene = el => {
+      if (!visible || document.hidden || held || blocked) return;
+      const p = el.play();
+      if (p && p.catch) p.catch(err => { if (err && err.name === 'NotAllowedError' && el === scenes[cur]) { blocked = true; sync(); } });
+    };
+    function sync() {
+      stage.classList.toggle('paused', !visible || document.hidden || held || blocked);
+      if (blocked) look(true); else look(false, !held);
+    }
 
     const ready = (el, ms) => new Promise(res => {
       const ok = () => (isVid(el) ? el.readyState >= 2 : el.complete && el.naturalWidth > 0);
@@ -181,12 +210,13 @@
       ready(b, 2500).then(okay => {
         if (!okay) { b.dataset.bad = '1'; busy = false; go(k + 1); return; }
         cur = k;
+        blocked = false; sync();
         tidy(b);
         const dur = isVid(b) ? 0 : (+b.dataset.dur || 4000);
         if (!isVid(b)) b.style.setProperty('--dur', `${dur + 2400}ms`);
         a.classList.remove('is-on'); a.classList.add('is-out');
         b.classList.add('is-on');
-        if (isVid(b)) { try { b.currentTime = 0; } catch (_) {} rate(b); if (visible) b.play().catch(() => {}); }
+        if (isVid(b)) { try { b.currentTime = 0; } catch (_) {} rate(b); playScene(b); }
         stall = 0; lastT = -1;
         const t = cut(b.dataset.fx, a, b);
         setTimeout(() => { a.classList.remove('is-out'); if (isVid(a)) a.pause(); tidy(a); busy = false; }, t + 40);
@@ -209,6 +239,29 @@
       load(pick);
       if (capEl) capEl.innerHTML = pick.dataset.cap || '';
       ready(pick, 4000).then(() => { primed = false; paint(); });
+      // the graduation film stays a tap away: "Play the film" shows it in place of the still, and it plays once through
+      const film = scenes.find(isVid);
+      if (film) {
+        const show = el => {
+          scenes.forEach(s => s.classList.toggle('is-on', s === el));
+          cur = scenes.indexOf(el);
+          if (capEl) capEl.innerHTML = el.dataset.cap || '';
+          primed = false; paint();
+        };
+        const render = () => { if (film.paused) look(true, false, film); else look(false, true); };
+        ['play', 'pause'].forEach(t => film.addEventListener(t, render));
+        film.addEventListener('ended', () => { show(pick); render(); });
+        film.addEventListener('loadeddata', () => { if (scenes[cur] === film) { primed = false; paint(); } });
+        ctl.addEventListener('click', () => {
+          if (!film.paused) { film.pause(); return; }
+          if (scenes[cur] !== film) { try { film.currentTime = 0; } catch (_) {} show(film); }
+          film.preload = 'auto';
+          const p = film.play();
+          if (p && p.catch) p.catch(err => { if (err && err.name !== 'AbortError') { show(pick); render(); } });
+        });
+        if (hasIO) new IntersectionObserver(([e]) => { if (!e.isIntersecting && !film.paused) film.pause(); }, { threshold: .15 }).observe(stage);
+        render();
+      }
     } else if (scenes.length > 1) {
       const first = scenes[0];
       first.removeAttribute('loop');
@@ -222,14 +275,30 @@
       // warm up the second moment once the first is showing
       const warm = () => load(scenes[1]);
       if (isVid(first)) first.addEventListener('playing', warm, { once: true }); else warm();
-      if (isVid(first)) { rate(first); if (first.paused) first.play().catch(() => {}); }
+      if (isVid(first)) { rate(first); if (first.paused) playScene(first); }
 
       const onShow = () => {
-        stage.classList.toggle('paused', !visible || document.hidden);
+        sync();
         const el = scenes[cur];
-        if (visible && !document.hidden) { if (isVid(el)) el.play().catch(() => {}); else resume(); }
+        if (visible && !document.hidden && !held && !blocked) { if (isVid(el)) playScene(el); else resume(); }
         else { if (isVid(el)) el.pause(); else hold(); }
       };
+      // the stage's own control: Pause and Play the story, or, on a clip the browser wouldn't start, play it from this tap
+      ctl.addEventListener('click', () => {
+        const el = scenes[cur];
+        if (blocked) {
+          blocked = false; held = false; stall = 0; lastT = -1;
+          if (isVid(el)) {
+            const p = el.play();
+            if (p && p.catch) p.catch(err => { if (err && err.name === 'NotAllowedError' && el === scenes[cur]) { blocked = true; sync(); } });
+          }
+          sync();
+          return;
+        }
+        held = !held;
+        onShow();
+      });
+      sync();
       if (hasIO) new IntersectionObserver(([e]) => { visible = e.isIntersecting; onShow(); }, { threshold: .15 }).observe(stage);
       document.addEventListener('visibilitychange', onShow);
       // the fill and the clip bars keep step with what's showing
@@ -237,9 +306,11 @@
         paint();
         const el = scenes[cur], b = bars[cur];
         if (b && isVid(el) && el.duration) $('b', b).style.transform = `scaleX(${clamp(el.currentTime / el.duration, 0, 1).toFixed(3)})`;
-        // a clip that won't play (autoplay refused, a stalled download) shows its poster for a few seconds, then the story moves on
-        if (isVid(el) && visible && !document.hidden && !busy) {
-          if (el.currentTime !== lastT) { lastT = el.currentTime; stall = 0; } else if ((stall += 120) >= 4200) { stall = 0; go(cur + 1); }
+        // a clip that stalls mid-download shows its poster for a few seconds, then the story moves on;
+        // one that never started (autoplay refused) waits on its poster with "Play the film" instead
+        if (isVid(el) && visible && !document.hidden && !busy && !held && !blocked) {
+          if (el.currentTime !== lastT) { lastT = el.currentTime; stall = 0; }
+          else if ((stall += 120) >= 4200) { stall = 0; if (el.paused) { blocked = true; sync(); } else go(cur + 1); }
         } else stall = 0;
       }, 120);
     }
@@ -255,7 +326,7 @@
         let n = 0;
         const img = $('img', p);
         setInterval(() => {
-          if (document.hidden || !visible) return;
+          if (document.hidden || !visible || held || blocked) return;
           n = (n + 1) % list.length;
           p.classList.remove('swap'); void p.offsetWidth; p.classList.add('swap');
           setTimeout(() => { img.src = list[n]; }, 400);
@@ -366,7 +437,7 @@
     const chip = document.createElement('div');
     chip.className = 'cursor-chip'; chip.setAttribute('aria-hidden', 'true');
     document.body.appendChild(chip);
-    const targets = [['.bento > .card', () => 'Open the story'], ['#grad-video', v => (v.paused ? 'Play' : 'Pause')], ['.reel-frame', () => 'Tap for sound'], ['.browser .wipe', () => 'Drag']];
+    const targets = [['.bento > .card', () => 'Open the story'], ['#grad-video', v => (v.paused ? 'Play' : 'Pause')], ['.reel-frame', el => (el.classList.contains('is-stopped') ? 'Play' : 'Tap for sound')], ['.browser .wipe', () => 'Drag']];
     let over = null;
     addEventListener('pointermove', e => {
       chip.style.translate = `${e.clientX + 16}px ${e.clientY + 18}px`;

@@ -209,3 +209,29 @@
 
 /* the rebrand line under the reel's heading */
 .rx-lede { color: rgba(255, 252, 246, .72); max-width: 52ch; }
+
+/* ---------- the reference board scrolls by itself, like a screen recording ---------- */
+.refs-frame { border-radius: 14px; border: 1px solid var(--hair); background: var(--paper-2); overflow: hidden; box-shadow: 0 30px 60px -36px rgba(27, 24, 21, .45); }
+.refs-view { position: relative; aspect-ratio: 16 / 10; overflow-y: auto; container-type: size; }
+.refs-view img { display: block; width: 100%; height: auto; border-radius: 0; border: 0; }
+.refs-view:focus-visible { outline-offset: -3px; }
+.refs figcaption { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.refs-play { display: none; flex: none; align-items: center; gap: 8px; min-height: 36px; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--hair); background: var(--paper-2); color: var(--ink); font: 600 13.5px/1 var(--sans); cursor: pointer; transition: background .2s, transform .12s var(--e-out); }
+.refs-play:hover { background: var(--sand); }
+.refs-play:active { transform: scale(.96); }
+.refs-play i { width: 9px; height: 10px; border-inline: 3px solid currentColor; }
+.refs-play[aria-pressed="true"] i { width: 0; height: 0; border: 0; border-left: 9px solid currentColor; border-block: 5.5px solid transparent; }
+/* with JS: no scrollbar, the page glides down and back up; hover, focus or the button holds it */
+.refs.is-live .refs-view { overflow: hidden; }
+.refs.is-live .refs-view img { animation: refs-scroll 46s cubic-bezier(.45, 0, .55, 1) 1s infinite alternate; }
+.refs.is-live .refs-play { display: inline-flex; }
+.refs.is-live .refs-view:hover img, .refs.is-live .refs-view:focus-within img, .refs.is-paused .refs-view img { animation-play-state: paused; }
+@keyframes refs-scroll { to { transform: translateY(calc(-100% + 100cqh)); } }
+@media (prefers-reduced-motion: reduce) { .refs.is-live .refs-view { overflow-y: auto; } .refs.is-live .refs-view img { animation: none; } .refs.is-live .refs-play { display: none; } }
+
+/* the Den Haag reel, right after the website */
+.reels { padding-top: clamp(40px, 6vw, 80px); }
+.reels .away-reel { margin-top: 0; }
+.reels .away-reel-t .h2 { margin-top: 10px; }
+.reels .away-reel-t p:not(.label):not(.hand) { margin-top: 14px; color: var(--ink-2); max-width: 44ch; }
+.reels-sign { margin-top: 18px; font-size: 26px; color: var(--accent); }

@@ -133,6 +133,21 @@
     });
   }
 
+  /* ---------- 4b · the reference board glides down and back up while you can see it ---------- */
+  const refs = $('.refs');
+  if (refs && !reduce && hasIO && $('.refs-view img', refs)) {
+    const btn = $('.refs-play', refs);
+    new IntersectionObserver(([e]) => {
+      if (e.isIntersecting) refs.classList.add('is-live');
+      refs.classList.toggle('is-away', !e.isIntersecting);
+    }, { threshold: .25 }).observe(refs);
+    if (btn) btn.addEventListener('click', () => {
+      const paused = refs.classList.toggle('is-paused');
+      btn.setAttribute('aria-pressed', String(paused));
+      $('span', btn).textContent = paused ? 'Play' : 'Pause';
+    });
+  }
+
   /* ---------- 5 · click any poster or certificate to see it large ---------- */
   const zooms = $$('a[data-zoom]');
   if (zooms.length && typeof HTMLDialogElement === 'function') {

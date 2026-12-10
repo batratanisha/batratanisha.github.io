@@ -235,3 +235,18 @@
 .reels .away-reel-t .h2 { margin-top: 10px; }
 .reels .away-reel-t p:not(.label):not(.hand) { margin-top: 14px; color: var(--ink-2); max-width: 44ch; }
 .reels-sign { margin-top: 18px; font-size: 26px; color: var(--accent); }
+
+/* ---------- 10K touches (Tanisha liked 10k.design): squarer, bolder buttons; wide-spaced capital labels; hanging lists ---------- */
+.btn { border-radius: 12px; font-weight: 700; letter-spacing: .01em; }
+.btn--small { border-radius: 10px; }
+.label { text-transform: uppercase; letter-spacing: .2em; font-size: 12.5px; font-weight: 600; color: var(--accent); }
+.rx .label, .said .label { color: var(--gold); }
+.label .chap { letter-spacing: 0; }
+/* a hanging list: the icon sits in its own column, every line of text starts on the same edge */
+.sys-also { grid-template-columns: minmax(0, 1fr); gap: 0; padding-top: 0; border-top: 0; max-width: 820px; }
+.sys-also li { display: grid; grid-template-columns: 56px minmax(0, 1fr); align-items: start; padding: 22px 0; border-bottom: 1px solid var(--hair); }
+.sys-also li:first-child { border-top: 1px solid var(--ink); }
+.sys-also .ic { font-size: 26px; line-height: 1.2; }
+.sys-also p { margin: 0; font-size: 17px; color: var(--ink-3); }
+.sys-also b { display: block; font-size: 19px; color: var(--ink); margin-bottom: 4px; }
+.contact .label, .signup .label, .lb .label { color: var(--gold); }
